@@ -83,6 +83,55 @@ try {
   const spacedArgs = fs.existsSync(argsFile) ? fs.readFileSync(argsFile, 'utf8').split('\n') : [];
   t.check('folder with a space and ü: URL is percent-encoded', spacedArgs[0] === `--app=${pathToFileURL(path.join(spaced, 'app', 'countdown.html')).href}?t=5m&autostart=1`, spacedArgs[0]);
 
+  // --install-desktop: writes a menu entry and starts no browser.
+  const entryFile = path.join(home, '.local', 'share', 'applications', 'countdown-timer.desktop');
+  const launcher = path.join(ROOT, 'countdown');
+  // The launcher's own quoting rule, so the expected text is right wherever the repo is checked out.
+  const dq = (s) => (/^[A-Za-z0-9/._=:,@+-]+$/.test(s) ? s
+    : '"' + s.replace(/\\/g, '\\\\').replace(/(["`$])/g, '\\$1').replace(/\\/g, '\\\\').replace(/%/g, '%%') + '"');
+  r = run(['--install-desktop']);
+  let entry = fs.existsSync(entryFile) ? fs.readFileSync(entryFile, 'utf8') : '';
+  const base = `env ${dq('COUNTDOWN_BROWSER=' + fake)} COUNTDOWN_PORT=8789 ${dq(launcher)}`;
+  t.check('--install-desktop: exit 0, says where the entry is and how to remove it', r.code === 0 && r.out.includes(entryFile) && /to remove it again, please delete that file/.test(r.out), r.out.split('\n')[0]);
+  t.check('--install-desktop: starts no browser', r.browserArgs.length === 0, r.browserArgs.join(' '));
+  t.check('--install-desktop: the entry runs this launcher by its full path, with the COUNTDOWN_* settings in force', entry.includes(`\nExec=${base}\n`), (entry.match(/^Exec=.*$/m) || [''])[0]);
+  t.check('--install-desktop: name, type, icon and no terminal', /^\[Desktop Entry\]\nType=Application\nName=Countdown Timer\n/.test(entry) && entry.includes(`\nIcon=${path.join(ROOT, 'app', 'icons', 'icon.svg')}\n`) && entry.includes('\nTerminal=false\n') && fs.existsSync(path.join(ROOT, 'app', 'icons', 'icon.svg')));
+  t.check('--install-desktop: right-click actions for 5 and 25 minutes', entry.includes('\nActions=five;twentyfive;\n') && entry.includes(`[Desktop Action five]\nName=5 minutes\nExec=${base} 5m\n`) && entry.includes(`[Desktop Action twentyfive]\nName=25 minutes\nExec=${base} 25m\n`));
+
+  r = run(['--install-desktop', '--server', '10m'], { COUNTDOWN_BROWSER: '', COUNTDOWN_PORT: '' });
+  entry = fs.readFileSync(entryFile, 'utf8');
+  t.check('--install-desktop --server 10m: remembered in the entry (the duration only in the main one); nothing else added', entry.includes(`\nExec=${dq(launcher)} --server 10m\n`) && entry.includes(`\nExec=${dq(launcher)} --server 5m\n`), (entry.match(/^Exec=.*$/m) || [''])[0]);
+  t.check('--install-desktop --server: does not start the server', spawnSync('pgrep', ['-f', 'server.js --port 8765']).status !== 0);
+
+  r = run(['--install-desktop'], { XDG_DATA_HOME: path.join(tmp, 'xdg') });
+  t.check('--install-desktop: honours XDG_DATA_HOME', r.code === 0 && fs.existsSync(path.join(tmp, 'xdg', 'applications', 'countdown-timer.desktop')), r.out.split('\n')[0]);
+
+  // A folder and a browser with characters the Exec= line must escape. If GLib's
+  // "gio" is here, also launch the entry for real and see the stand-in browser start.
+  {
+    const odd = path.join(tmp, 'odd $dir "q` ü%');
+    fs.mkdirSync(odd);
+    fs.cpSync(path.join(ROOT, 'app'), path.join(odd, 'app'), { recursive: true });
+    fs.copyFileSync(launcher, path.join(odd, 'countdown'));
+    fs.chmodSync(path.join(odd, 'countdown'), 0o755);
+    const fake2 = path.join(tmp, 'bin', 'fake chrome');
+    fs.copyFileSync(fake, fake2);
+    fs.chmodSync(fake2, 0o755);
+    const env = { HOME: home, PATH: `${path.dirname(fake)}:${nodeDir}:/usr/bin:/bin`, COUNTDOWN_BROWSER: fake2 };
+    const res = spawnSync(path.join(odd, 'countdown'), ['--install-desktop'], { encoding: 'utf8', env });
+    entry = fs.readFileSync(entryFile, 'utf8');
+    const want = `Exec=env ${dq('COUNTDOWN_BROWSER=' + fake2)} ${dq(path.join(odd, 'countdown'))}`;
+    t.check('--install-desktop: space, $, ", ` and % in paths are escaped as the Desktop Entry spec says', res.status === 0 && entry.includes(`\n${want}\n`) && /"[^"\n]*\\\\\$dir \\\\"q\\\\` ü%%\/countdown"/.test(entry), (entry.match(/^Exec=.*$/m) || [''])[0]);
+    if (spawnSync('sh', ['-c', 'command -v gio'], { env }).status === 0) {
+      try { fs.unlinkSync(argsFile); } catch { /* none */ }
+      spawnSync('gio', ['launch', entryFile], { env });
+      for (let i = 0; i < 30 && !fs.existsSync(argsFile); i++) await new Promise((res2) => setTimeout(res2, 100));
+      const got = fs.existsSync(argsFile) ? fs.readFileSync(argsFile, 'utf8').split('\n')[0] : '';
+      // Compared after decoding: the launcher percent-encodes more characters ($, ", `) than pathToFileURL does.
+      t.check('--install-desktop: launching that entry (gio launch) starts the timer from the odd folder', got.startsWith('--app=file://') && decodeURIComponent(got.slice('--app=file://'.length)) === path.join(odd, 'app', 'countdown.html'), got || 'the stand-in browser was not started');
+    }
+  }
+
   r = run(['--bogus']);
   t.check('unknown option: exit 2 with a polite message and the usage', r.code === 2 && /sorry, I don't recognise the option "--bogus"/.test(r.out) && /Usage:/.test(r.out), r.out.split('\n')[0]);
   r = run(['5m', '10m']);

@@ -10,6 +10,12 @@
 #                            The server stops by itself about 3 minutes after the
 #                            last timer window closes.
 #   ./countdown --server 25m
+#   ./countdown --install-desktop
+#                            add "Countdown Timer" to the desktop's application menu
+#                            (writes ~/.local/share/applications/countdown-timer.desktop)
+#                            and exit. --server, a DURATION and the COUNTDOWN_*
+#                            variables given along with it are remembered in the entry.
+#                            Please run it again if you move this folder.
 #
 #   DURATION: 25m, 1h30m, 90s, 5:00, 1:30:00, or a bare number of minutes (10).
 #
@@ -32,16 +38,68 @@ size=${COUNTDOWN_SIZE:-420,420}
 port=${COUNTDOWN_PORT:-8765}
 
 server=0
+install_desktop=0
 duration=
 for arg in "$@"; do
   case $arg in
     --server)  server=1 ;;
+    --install-desktop) install_desktop=1 ;;
     -h|--help) usage; exit 0 ;;
     -*)        echo "countdown: sorry, I don't recognise the option \"$arg\". Here is what I understand:" >&2; echo >&2; usage >&2; exit 2 ;;
     *)         [[ -z $duration ]] || { echo "countdown: sorry, please give just one duration (I got \"$duration\" and \"$arg\")." >&2; exit 2; }
                duration=$arg ;;
   esac
 done
+
+# Quote one argument for the Exec= line of a .desktop file. The rules are the
+# Desktop Entry Specification's "The Exec key": an argument with a reserved
+# character goes in double quotes, where " ` $ and \ each take a backslash.
+# Every backslash is then doubled once more, because Exec is a "string" value
+# and string values use backslash escapes of their own. A literal % is %%.
+# https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html
+desktop_quote() {
+  local s=$1
+  if [[ $s =~ ^[A-Za-z0-9/._=:,@+-]+$ ]]; then printf '%s' "$s"; return; fi
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//\`/\\\`}
+  s=${s//\$/\\\$}
+  s=${s//\\/\\\\}
+  s=${s//%/%%}
+  printf '"%s"' "$s"
+}
+
+# --install-desktop: write a menu entry that runs this script, then exit.
+# The entry holds this folder's full path (a .desktop file has no way to say
+# "relative to me"), which is why it is generated here instead of shipped.
+if (( install_desktop )); then
+  apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"   # where the desktop looks for a user's own entries (XDG Base Directory spec)
+  entry="$apps/countdown-timer.desktop"
+  [[ $here != *$'\n'* ]] || { echo "countdown: sorry, this folder's name contains a line break, which a menu entry can't hold. Please rename the folder and try again." >&2; exit 1; }
+  # Remember the settings in force now, so the menu entry behaves like this command line.
+  cmd=
+  for v in COUNTDOWN_BROWSER COUNTDOWN_SIZE COUNTDOWN_PORT COUNTDOWN_PROFILE; do
+    [[ -z ${!v:-} ]] || cmd+="$(desktop_quote "$v=${!v}") "
+  done
+  [[ -z $cmd ]] || cmd="env $cmd"
+  cmd+=$(desktop_quote "$here/countdown")
+  (( server )) && cmd+=" --server"
+  main=$cmd
+  [[ -z $duration ]] || main+=" $(desktop_quote "$duration")"
+  mkdir -p "$apps" || { echo "countdown: sorry, I couldn't create $apps. Please check that you may write there." >&2; exit 1; }
+  # The two actions mirror the shortcuts in app/manifest.json (right-click the entry).
+  {
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Countdown Timer' \
+      'Comment=A countdown timer with a clock face that runs backwards' \
+      "Exec=$main" "Icon=${here//\\/\\\\}/app/icons/icon.svg" 'Terminal=false' \
+      'Categories=Utility;Clock;' 'Actions=five;twentyfive;' '' \
+      '[Desktop Action five]' 'Name=5 minutes' "Exec=$cmd 5m" '' \
+      '[Desktop Action twentyfive]' 'Name=25 minutes' "Exec=$cmd 25m"
+  } > "$entry" || { echo "countdown: sorry, I couldn't write $entry. Please check that you may write there." >&2; exit 1; }
+  echo "countdown: added \"Countdown Timer\" to the application menu ($entry)."
+  echo "countdown: to remove it again, please delete that file."
+  exit 0
+fi
 
 # Percent-encode a filesystem path for use in a file:// URL (keeps / and safe characters).
 urlencode_path() {

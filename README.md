@@ -88,13 +88,9 @@ Environment overrides for `./countdown`:
 ./countdown --install-desktop
 ```
 
-This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_DATA_HOME` if that is set) and exits without opening the timer. "Countdown Timer (launcher)" then appears in the desktop's application menu, and the entry can be added to a panel or to Plasma's Quick Launch widget. It runs this launcher, so the window is the same one `./countdown` opens.
+This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_DATA_HOME` if that is set) and exits without opening the timer. The entry runs this launcher, so the window is the same one `./countdown` opens. On the owner's Kubuntu (Plasma 6) the entry did not show up in the application menu and could not be added to the Quick Launch widget; the reason was not looked into. What works there: give the `countdown` script itself to Quick Launch as the program, and set its icon to `app/icons/icon.svg`.
 
 - **What is remembered:** `--server`, a duration, and any `COUNTDOWN_*` variables set on that command line. For example, `COUNTDOWN_BROWSER=google-chrome ./countdown --install-desktop --server` makes an entry that always uses Google Chrome and the local server.
-- **Why "(launcher)" in the name:** a copy installed from the browser is called "Countdown Timer" and has the same icon. With the same name here, the two looked identical in Plasma's "Add Launcher…" list, and the owner got the browser's copy when choosing by name (a correction: the first version of this option used the plain name).
-- **Plasma's Quick Launch widget wants the script, not this entry** (the owner's result on Kubuntu, Plasma 6):
-  - What works: in the widget's "Add Launcher…", give the `countdown` script itself as the program (its full path), then set the launcher's icon to `app/icons/icon.svg` from this folder. Such a launcher has no right-click actions.
-  - What did not work: adding this menu entry there. Typing the `.desktop` file's path is refused ("does not appear to be an executable program"): the dialog takes typed text as a command. A correction: this README used to advise picking the entry from the dialog's list or dragging it onto the widget. I took that from reading KDE's source and never tried it on Plasma; the owner reports the entry can't be used there.
 - **Right-click actions:** "5 minutes" and "25 minutes", the same two as the manifest's shortcuts.
 - **Why it is generated, not shipped:** a `.desktop` file has to name the launcher by its full path. Please run the command again if you move this folder.
 - **To remove it:** delete that file.
@@ -103,7 +99,7 @@ This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_D
 The file follows the [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry-spec/latest/), including its [quoting rules for `Exec`](https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html).
 
 - **Checked here:** an entry generated from a folder whose name contains a space, `$`, `"`, a backtick and `%` was launched with GLib's `gio launch`, and the launcher started correctly.
-- **Not checked:** KDE Plasma itself (its menu, Quick Launch, whether the right-click actions show there), and which icon the running window gets in the task bar (the entry has no `StartupWMClass`, because the window's class hasn't been measured on Plasma).
+- **Not checked:** whether the right-click actions show on Plasma, and which icon the running window gets in the task bar (the entry has no `StartupWMClass`, because the window's class hasn't been measured on Plasma).
 
 ### The timer's own Chromium profile
 

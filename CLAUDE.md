@@ -118,6 +118,13 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 
 ## Where things stand (2026-12-07)
 
+- **The owner is moving from cloud sessions to a local session** on their own machine (Exchange 148). These notes were written from cloud sessions, so check before relying on them there:
+  - The "Workflow" points about `gh api` only, the withdrawn MCP tools, and not being able to delete branches describe the cloud container. A local session may have the full `gh` and different permissions.
+  - "This container can't reach developer.chrome.com or developer.mozilla.org" may not hold locally. If those pages are reachable, re-check the claims that rest on them (the autoplay notes in the README).
+  - A local session can test on the owner's real Plasma, snap Chromium and Google Chrome, which no cloud session could.
+  - The log on issue #10 carries on as before; the next exchange is 149.
+- **Planned by the owner, not started:** renaming the app from "countdown-timer" to "countdown" (Exchange 147). Keep the manifest's `"id": "./"`; mind the profile folder names and the clone's path, which the owner's Quick Launch launcher points at.
+
 - **`main`** has everything up to PR #32 (merge commit 77dd21b): `./countdown --install-desktop` (PR #27), on top of the install button (PR #25) and the service-worker page fix (PR #26, `sw.js` v12). PR #32's rename of the menu entry is undone again by the PR after it.
 - **The owner's clone** is at `~/desktops/default/countdown-timer`. Restarting this branch after a merge rewrites it only if it had unmerged commits; a rewrite once left the owner's clone with a conflict (Exchanges 135–138). Tell the owner whenever the branch is rewritten.
 - **#20, "Use cases: status and checks (collector)":** the five use cases (in the owner's words), status, and a checklist. Its sub-issues:

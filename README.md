@@ -92,7 +92,9 @@ This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_D
 
 - **What is remembered:** `--server`, a duration, and any `COUNTDOWN_*` variables set on that command line. For example, `COUNTDOWN_BROWSER=google-chrome ./countdown --install-desktop --server` makes an entry that always uses Google Chrome and the local server.
 - **Why "(launcher)" in the name:** a copy installed from the browser is called "Countdown Timer" and has the same icon. With the same name here, the two looked identical in Plasma's "Add Launcher…" list, and the owner got the browser's copy when choosing by name (a correction: the first version of this option used the plain name).
-- **Adding it to Plasma's Quick Launch widget:** choose "Add Launcher…" and pick "Countdown Timer (launcher)" from the list, or drag the entry onto the widget. Typing the `.desktop` file's path into that dialog does not work: the dialog takes typed text as a command and answers that the file "does not appear to be an executable program".
+- **Plasma's Quick Launch widget wants the script, not this entry** (the owner's result on Kubuntu, Plasma 6):
+  - What works: in the widget's "Add Launcher…", give the `countdown` script itself as the program (its full path), then set the launcher's icon to `app/icons/icon.svg` from this folder. Such a launcher has no right-click actions.
+  - What did not work: adding this menu entry there. Typing the `.desktop` file's path is refused ("does not appear to be an executable program"): the dialog takes typed text as a command. A correction: this README used to advise picking the entry from the dialog's list or dragging it onto the widget. I took that from reading KDE's source and never tried it on Plasma; the owner reports the entry can't be used there.
 - **Right-click actions:** "5 minutes" and "25 minutes", the same two as the manifest's shortcuts.
 - **Why it is generated, not shipped:** a `.desktop` file has to name the launcher by its full path. Please run the command again if you move this folder.
 - **To remove it:** delete that file.

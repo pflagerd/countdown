@@ -95,7 +95,7 @@ try {
   t.check('--install-desktop: exit 0, says where the entry is and how to remove it', r.code === 0 && r.out.includes(entryFile) && /to remove it again, please delete that file/.test(r.out), r.out.split('\n')[0]);
   t.check('--install-desktop: starts no browser', r.browserArgs.length === 0, r.browserArgs.join(' '));
   t.check('--install-desktop: the entry runs this launcher by its full path, with the COUNTDOWN_* settings in force', entry.includes(`\nExec=${base}\n`), (entry.match(/^Exec=.*$/m) || [''])[0]);
-  t.check('--install-desktop: type, icon, no terminal, and a name that differs from the browser-installed copy ("Countdown Timer", the manifest\'s name)', /^\[Desktop Entry\]\nType=Application\nName=Countdown Timer \(launcher\)\n/.test(entry) && entry.includes(`\nIcon=${path.join(ROOT, 'app', 'icons', 'icon.svg')}\n`) && entry.includes('\nTerminal=false\n') && fs.existsSync(path.join(ROOT, 'app', 'icons', 'icon.svg')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'app', 'manifest.json'), 'utf8')).name === 'Countdown Timer');
+  t.check('--install-desktop: name, type, icon and no terminal', /^\[Desktop Entry\]\nType=Application\nName=Countdown Timer\n/.test(entry) && entry.includes(`\nIcon=${path.join(ROOT, 'app', 'icons', 'icon.svg')}\n`) && entry.includes('\nTerminal=false\n') && fs.existsSync(path.join(ROOT, 'app', 'icons', 'icon.svg')));
   t.check('--install-desktop: right-click actions for 5 and 25 minutes', entry.includes('\nActions=five;twentyfive;\n') && entry.includes(`[Desktop Action five]\nName=5 minutes\nExec=${base} 5m\n`) && entry.includes(`[Desktop Action twentyfive]\nName=25 minutes\nExec=${base} 25m\n`));
 
   r = run(['--install-desktop', '--server', '10m'], { COUNTDOWN_BROWSER: '', COUNTDOWN_PORT: '' });

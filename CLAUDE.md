@@ -118,7 +118,14 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 
 ## Where things stand (2026-12-07)
 
-- **`main`** has everything up to PR #27 (merge commit 0260eba): `./countdown --install-desktop`, the README's chime correction and `.claude/settings.json`, on top of the install button (PR #25) and the service-worker page fix (PR #26, `sw.js` v12).
+- **The owner is moving from cloud sessions to a local session** on their own machine (Exchange 148). These notes were written from cloud sessions, so check before relying on them there:
+  - The "Workflow" points about `gh api` only, the withdrawn MCP tools, and not being able to delete branches describe the cloud container. A local session may have the full `gh` and different permissions.
+  - "This container can't reach developer.chrome.com or developer.mozilla.org" may not hold locally. If those pages are reachable, re-check the claims that rest on them (the autoplay notes in the README).
+  - A local session can test on the owner's real Plasma, snap Chromium and Google Chrome, which no cloud session could.
+  - The log on issue #10 carries on as before; the next exchange is 149.
+- **Planned by the owner, not started:** renaming the app from "countdown-timer" to "countdown" (Exchange 147). Keep the manifest's `"id": "./"`; mind the profile folder names and the clone's path, which the owner's Quick Launch launcher points at.
+
+- **`main`** has everything up to PR #32 (merge commit 77dd21b): `./countdown --install-desktop` (PR #27), on top of the install button (PR #25) and the service-worker page fix (PR #26, `sw.js` v12). PR #32's rename of the menu entry is undone again by the PR after it.
 - **The owner's clone** is at `~/desktops/default/countdown-timer`. Restarting this branch after a merge rewrites it only if it had unmerged commits; a rewrite once left the owner's clone with a conflict (Exchanges 135–138). Tell the owner whenever the branch is rewritten.
 - **#20, "Use cases: status and checks (collector)":** the five use cases (in the owner's words), status, and a checklist. Its sub-issues:
   - **#16** KDE menu entry (two routes: Chromium install vs our own `.desktop`; also "where the repo lives").
@@ -130,7 +137,7 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 - **Waiting on the owner:**
   1. Nothing on the chime any more: the installed Chrome app, started from Quick Launch with the window untouched, **did chime** (Exchanges 131–132). Why is not settled (an installed-app exemption, or Chrome's media-engagement record for `localhost:8765`); the README says so.
   2. Trying the install button in a real browser (only Playwright's Chromium has been used).
-  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). `./countdown --install-desktop` (Exchange 133) writes that `.desktop` file. On the owner's Plasma (Exchanges 140–141): running the file works; Quick Launch's "Add Launcher…" rejects a typed `.desktop` path (KDE's chooser treats typed text as a command), and choosing by name picked Chrome's copy because both were called "Countdown Timer". Hence the entry's name "Countdown Timer (launcher)". It has no `StartupWMClass` yet.
+  3. Nothing on Quick Launch any more (#16): the owner's launcher there is the `countdown` script itself with `app/icons/icon.svg` set by hand, and that is the settled work-around. The `--install-desktop` entry did not show in the owner's KDE menu and could not be added to Quick Launch; the owner said to leave it (Exchange 146), so **don't reopen it unprompted**. Lesson: don't advise Plasma UI steps from source reading alone, and stop after the first failed guess.
 - **This container can't reach developer.chrome.com or developer.mozilla.org**, so claims resting on those pages couldn't be re-checked here.
 - **Open offers (don't act unprompted):**
   - Reword the "Bump VERSION" comment in `sw.js`.

@@ -154,9 +154,22 @@ if [[ -z $profile ]]; then
   browser_cmd=$(command -v "$browser" || printf '%s' "$browser")
   browser_real=$(readlink -f "$browser_cmd" 2>/dev/null || printf '%s' "$browser_cmd")
   if [[ $browser_cmd == /snap/bin/* || $browser_real == */bin/snap || $browser_real == /snap/* ]]; then
-    profile="$HOME/snap/$(basename "$browser_cmd")/common/countdown-timer-profile"
+    profile="$HOME/snap/$(basename "$browser_cmd")/common/countdown-profile"
+    old_profile="$HOME/snap/$(basename "$browser_cmd")/common/countdown-timer-profile"
   else
-    profile="${XDG_DATA_HOME:-$HOME/.local/share}/countdown-timer/chromium-profile"
+    profile="${XDG_DATA_HOME:-$HOME/.local/share}/countdown/chromium-profile"
+    old_profile="${XDG_DATA_HOME:-$HOME/.local/share}/countdown-timer/chromium-profile"
+  fi
+  # The project was called "countdown-timer" until 2026-12. Move a profile
+  # made under the old name instead of starting a fresh one, so the timer keeps
+  # what that profile has stored (site data, and whatever lets the chime play).
+  if [[ -d $old_profile && ! -e $profile ]]; then
+    mkdir -p "$(dirname "$profile")"
+    mv "$old_profile" "$profile" ||
+      { echo "countdown: sorry, couldn't move $old_profile to $profile; please move it by hand" >&2; exit 1; }
+    # Drop the old name's now-empty parent folder (~/.local/share/countdown-timer);
+    # rmdir leaves it alone if anything else is in it.
+    rmdir "$(dirname "$old_profile")" 2>/dev/null || true
   fi
 fi
 

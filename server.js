@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * Tiny static file server for the countdown-timer PWA (Node.js built-in modules only).
+ * Tiny static file server for the countdown PWA (Node.js built-in modules only).
  *
  * Serves ./app on http://localhost:<port>/ . A service worker requires a
  * "secure context"; http://localhost qualifies, so no TLS is needed.

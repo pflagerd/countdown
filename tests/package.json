@@ -1,5 +1,5 @@
 {
-  "name": "countdown-timer-tests",
+  "name": "countdown-tests",
   "private": true,
   "description": "Browser tests for the countdown timer (optional developer tool; the app itself has no dependencies).",
   "scripts": {

@@ -106,8 +106,9 @@ The file follows the [Desktop Entry Specification](https://specifications.freede
 `./countdown` runs the timer in a Chromium profile of its own, started with sound allowed without a click. That way the chime plays even if you start a timer with `./countdown 25m` and never touch the window. Chrome's [autoplay policy](https://developer.chrome.com/blog/autoplay) otherwise blocks sound until the first click.
 
 - **Where it lives:**
-  - snap Chromium (Kubuntu's default): `~/snap/chromium/common/countdown-timer-profile`. The snap can't write to hidden folders such as `~/.local`, so it goes in the snap's own folder.
-  - any other Chromium-family browser: `~/.local/share/countdown-timer/chromium-profile` (or under `$XDG_DATA_HOME`).
+  - snap Chromium (Kubuntu's default): `~/snap/chromium/common/countdown-profile`. The snap can't write to hidden folders such as `~/.local`, so it goes in the snap's own folder.
+  - any other Chromium-family browser: `~/.local/share/countdown/chromium-profile` (or under `$XDG_DATA_HOME`).
+  - A profile left under the project's old name (`countdown-timer-profile`, or `~/.local/share/countdown-timer/chromium-profile`) is moved to the new place the next time the launcher runs, so nothing stored in it is lost.
   - your own choice: set `COUNTDOWN_PROFILE=/some/folder`.
 - **A separate Chromium process:** it runs alongside your normal browser, even if that's already open. That's what makes the switches take effect. If you start a second timer while one is open, it opens as another window in the same process.
 - **Separate saved settings:** the remembered duration and mute setting live in this profile, apart from your normal browser.
@@ -124,8 +125,8 @@ The file follows the [Desktop Entry Specification](https://specifications.freede
 Default (file) mode, e.g. with snap Chromium:
 
 ```bash
-chromium --app=file:///path/to/countdown-timer/app/countdown.html --window-size=420,420 \
-  --user-data-dir="$HOME/snap/chromium/common/countdown-timer-profile" \
+chromium --app=file:///path/to/countdown/app/countdown.html --window-size=420,420 \
+  --user-data-dir="$HOME/snap/chromium/common/countdown-profile" \
   --autoplay-policy=no-user-gesture-required --no-first-run --no-default-browser-check
 ```
 

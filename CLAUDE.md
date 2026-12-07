@@ -116,9 +116,10 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
   - The manifest's shortcuts become `Desktop Action`s with `--app-launch-url-for-shortcuts-menu-item=…`.
   - This was confirmed on the owner's Google Chrome YouTube app (Exchange 100). Its `Exec=` has no `--autoplay-policy`.
 
-## Where things stand (2026-11-17)
+## Where things stand (2026-12-07)
 
-- **`main`** has everything up to PR #25 (merge commit c32185e): the install button (with its review findings dealt with) on top of the service-worker page fix (PR #26, `sw.js` v12).
+- **`main`** has everything up to PR #27 (merge commit 0260eba): `./countdown --install-desktop`, the README's chime correction and `.claude/settings.json`, on top of the install button (PR #25) and the service-worker page fix (PR #26, `sw.js` v12).
+- **The owner's clone** is at `~/desktops/default/countdown-timer`. Restarting this branch after a merge rewrites it only if it had unmerged commits; a rewrite once left the owner's clone with a conflict (Exchanges 135–138). Tell the owner whenever the branch is rewritten.
 - **#20, "Use cases: status and checks (collector)":** the five use cases (in the owner's words), status, and a checklist. Its sub-issues:
   - **#16** KDE menu entry (two routes: Chromium install vs our own `.desktop`; also "where the repo lives").
   - **#17** VPS hosting. Prerequisite for use cases 2–5. Owner to answer: is there a domain? Which web server? Which deploy method?
@@ -129,7 +130,7 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 - **Waiting on the owner:**
   1. Nothing on the chime any more: the installed Chrome app, started from Quick Launch with the window untouched, **did chime** (Exchanges 131–132). Why is not settled (an installed-app exemption, or Chrome's media-engagement record for `localhost:8765`); the README says so.
   2. Trying the install button in a real browser (only Playwright's Chromium has been used).
-  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). `./countdown --install-desktop` (Exchange 133) writes that `.desktop` file; untested on Plasma, and it has no `StartupWMClass` yet.
+  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). `./countdown --install-desktop` (Exchange 133) writes that `.desktop` file. On the owner's Plasma (Exchanges 140–141): running the file works; Quick Launch's "Add Launcher…" rejects a typed `.desktop` path (KDE's chooser treats typed text as a command), and choosing by name picked Chrome's copy because both were called "Countdown Timer". Hence the entry's name "Countdown Timer (launcher)". It has no `StartupWMClass` yet.
 - **This container can't reach developer.chrome.com or developer.mozilla.org**, so claims resting on those pages couldn't be re-checked here.
 - **Open offers (don't act unprompted):**
   - Reword the "Bump VERSION" comment in `sw.js`.

@@ -11,7 +11,7 @@
 #                            last timer window closes.
 #   ./countdown --server 25m
 #   ./countdown --install-desktop
-#                            add "Countdown Timer" to the desktop's application menu
+#                            add "Countdown Timer (launcher)" to the desktop's application menu
 #                            (writes ~/.local/share/applications/countdown-timer.desktop)
 #                            and exit. --server, a DURATION and the COUNTDOWN_*
 #                            variables given along with it are remembered in the entry.
@@ -87,16 +87,19 @@ if (( install_desktop )); then
   main=$cmd
   [[ -z $duration ]] || main+=" $(desktop_quote "$duration")"
   mkdir -p "$apps" || { echo "countdown: sorry, I couldn't create $apps. Please check that you may write there." >&2; exit 1; }
+  # The name says "(launcher)" on purpose. A copy installed from the browser is
+  # called "Countdown Timer" (the manifest's name) and has the same icon, so with
+  # the same name here the two could not be told apart in a menu or a chooser.
   # The two actions mirror the shortcuts in app/manifest.json (right-click the entry).
   {
-    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Countdown Timer' \
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Countdown Timer (launcher)' \
       'Comment=A countdown timer with a clock face that runs backwards' \
       "Exec=$main" "Icon=${here//\\/\\\\}/app/icons/icon.svg" 'Terminal=false' \
       'Categories=Utility;Clock;' 'Actions=five;twentyfive;' '' \
       '[Desktop Action five]' 'Name=5 minutes' "Exec=$cmd 5m" '' \
       '[Desktop Action twentyfive]' 'Name=25 minutes' "Exec=$cmd 25m"
   } > "$entry" || { echo "countdown: sorry, I couldn't write $entry. Please check that you may write there." >&2; exit 1; }
-  echo "countdown: added \"Countdown Timer\" to the application menu ($entry)."
+  echo "countdown: added \"Countdown Timer (launcher)\" to the application menu ($entry)."
   echo "countdown: to remove it again, please delete that file."
   exit 0
 fi

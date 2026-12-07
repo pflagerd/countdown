@@ -88,9 +88,11 @@ Environment overrides for `./countdown`:
 ./countdown --install-desktop
 ```
 
-This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_DATA_HOME` if that is set) and exits without opening the timer. "Countdown Timer" then appears in the desktop's application menu, and the entry can be added to a panel or to Plasma's Quick Launch widget. It runs this launcher, so the window is the same one `./countdown` opens.
+This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_DATA_HOME` if that is set) and exits without opening the timer. "Countdown Timer (launcher)" then appears in the desktop's application menu, and the entry can be added to a panel or to Plasma's Quick Launch widget. It runs this launcher, so the window is the same one `./countdown` opens.
 
 - **What is remembered:** `--server`, a duration, and any `COUNTDOWN_*` variables set on that command line. For example, `COUNTDOWN_BROWSER=google-chrome ./countdown --install-desktop --server` makes an entry that always uses Google Chrome and the local server.
+- **Why "(launcher)" in the name:** a copy installed from the browser is called "Countdown Timer" and has the same icon. With the same name here, the two looked identical in Plasma's "Add Launcher…" list, and the owner got the browser's copy when choosing by name (a correction: the first version of this option used the plain name).
+- **Adding it to Plasma's Quick Launch widget:** choose "Add Launcher…" and pick "Countdown Timer (launcher)" from the list, or drag the entry onto the widget. Typing the `.desktop` file's path into that dialog does not work: the dialog takes typed text as a command and answers that the file "does not appear to be an executable program".
 - **Right-click actions:** "5 minutes" and "25 minutes", the same two as the manifest's shortcuts.
 - **Why it is generated, not shipped:** a `.desktop` file has to name the launcher by its full path. Please run the command again if you move this folder.
 - **To remove it:** delete that file.

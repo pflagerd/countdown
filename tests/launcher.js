@@ -38,7 +38,7 @@ function run(args, env = {}) {
 }
 const has = (r, a) => r.browserArgs.includes(a);
 const fileURL = pathToFileURL(path.join(ROOT, 'app', 'countdown.html')).href;
-const ownProfile = `--user-data-dir=${path.join(home, '.local', 'share', 'countdown-timer', 'chromium-profile')}`;
+const ownProfile = `--user-data-dir=${path.join(home, '.local', 'share', 'countdown', 'chromium-profile')}`;
 
 (async () => {
 try {
@@ -48,7 +48,7 @@ try {
   t.check("default: the timer's own profile under ~/.local/share", has(r, ownProfile), r.browserArgs.find((a) => a.startsWith('--user-data-dir')));
   t.check('default: sound allowed without a click', has(r, '--autoplay-policy=no-user-gesture-required'));
   t.check('default: no first-run / default-browser prompts', has(r, '--no-first-run') && has(r, '--no-default-browser-check'));
-  t.check('the profile folder is created', fs.existsSync(path.join(home, '.local', 'share', 'countdown-timer', 'chromium-profile')));
+  t.check('the profile folder is created', fs.existsSync(path.join(home, '.local', 'share', 'countdown', 'chromium-profile')));
 
   r = run(['25m']);
   t.check('duration: ?t=25m&autostart=1', has(r, `--app=${fileURL}?t=25m&autostart=1`), r.browserArgs[0]);
@@ -61,8 +61,25 @@ try {
   spawnSync('pkill', ['-f', 'server.js --port 8789']);
 
   r = run([], { COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:/usr/bin:/bin` });
-  const snapProfile = `--user-data-dir=${path.join(home, 'snap', 'chromium', 'common', 'countdown-timer-profile')}`;
+  const snapProfile = `--user-data-dir=${path.join(home, 'snap', 'chromium', 'common', 'countdown-profile')}`;
   t.check("snap Chromium: profile goes in the snap's own folder (~/snap/chromium/common)", r.code === 0 && has(r, snapProfile), r.browserArgs.find((a) => a.startsWith('--user-data-dir')) || r.out);
+
+  // A profile made under the project's old name ("countdown-timer") is moved, not replaced.
+  const oldHome = path.join(tmp, 'old-home');
+  const oldProfile = path.join(oldHome, '.local', 'share', 'countdown-timer', 'chromium-profile');
+  fs.mkdirSync(oldProfile, { recursive: true });
+  fs.writeFileSync(path.join(oldProfile, 'marker'), 'kept');
+  r = run([], { HOME: oldHome });
+  const movedProfile = path.join(oldHome, '.local', 'share', 'countdown', 'chromium-profile');
+  t.check("old-name profile: moved to the new place with its contents, and that's the one used",
+    r.code === 0 && has(r, `--user-data-dir=${movedProfile}`) && fs.readFileSync(path.join(movedProfile, 'marker'), 'utf8') === 'kept', r.out || r.browserArgs.join(' '));
+  t.check('old-name profile: the empty old folder is gone', !fs.existsSync(path.join(oldHome, '.local', 'share', 'countdown-timer')));
+  const oldSnapHome = path.join(tmp, 'old-snap-home');
+  const oldSnapProfile = path.join(oldSnapHome, 'snap', 'chromium', 'common', 'countdown-timer-profile');
+  fs.mkdirSync(oldSnapProfile, { recursive: true });
+  r = run([], { HOME: oldSnapHome, COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:/usr/bin:/bin` });
+  t.check('old-name snap profile: moved to ~/snap/chromium/common/countdown-profile',
+    r.code === 0 && has(r, `--user-data-dir=${path.join(oldSnapHome, 'snap', 'chromium', 'common', 'countdown-profile')}`) && !fs.existsSync(oldSnapProfile), r.out || r.browserArgs.join(' '));
 
   r = run([], { COUNTDOWN_PROFILE: 'none' });
   t.check('COUNTDOWN_PROFILE=none: your normal profile, no extra switches', r.code === 0 && r.browserArgs.length === 2, r.browserArgs.join(' '));

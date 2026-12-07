@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Shared helpers for the countdown-timer tests.
+ * Shared helpers for the countdown tests.
  * In server mode each run starts its own server.js on a free port, so it never
  * collides with a server you already have running (and every run gets fresh
  * browser storage, because storage is per origin and the port is part of the

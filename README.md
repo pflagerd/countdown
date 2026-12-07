@@ -95,7 +95,10 @@ Environment overrides for `./countdown`:
 - **To reset it:** close the timer and delete the folder.
 - **Installing (`--server`):** if you install the app from a window opened by `./countdown --server`, it's installed into this profile. To install it into your normal Chromium, open `http://localhost:8765/` there (with `./countdown --server` or `node server.js` running), or run `COUNTDOWN_PROFILE=none ./countdown --server`.
 - **Checked here:** on Xvfb, with the timer started by the real launcher and never clicked, Chromium did **not** block the chime in either mode. Without this profile (the control), it did. Also confirmed by hand on Kubuntu (Chromium 157 snap, so the profile in `~/snap/chromium/common/`): the chime played without a click in both modes.
-- **Not covered: the app installed in Chromium and opened from the KDE menu.** That isn't started by `./countdown`, so it doesn't get the allow-sound switch, and I expect the chime then needs a click. Chrome's autoplay page lists installing as an exception only on mobile. This hasn't been tested.
+- **The app installed in the browser and opened from the desktop:** that isn't started by `./countdown`, so it doesn't get the allow-sound switch.
+  - Observed by the owner (2026-12-07): installed in Google Chrome on Kubuntu and started from the Plasma Quick Launch widget, the chime played with the window never touched.
+  - Why isn't settled. Either Chrome exempts an installed desktop app from its autoplay rule, or Chrome's record of earlier sound use on `localhost:8765` in that profile allowed it. In the second case a fresh profile might stay silent until the first click.
+  - A correction: this note used to say "I expect the chime then needs a click" and that Chrome's autoplay page lists installing as an exception only on mobile. The first was wrong on the owner's machine; the second was never re-checked.
 
 ### What the launcher actually runs
 
@@ -220,7 +223,7 @@ tests/             optional Playwright browser tests (see tests/README.md)
 
 - **Timing:** while running, the app stores `endAt` (the epoch time when the timer ends) and computes `remaining = endAt − now` on every frame. It never decrements a counter, so throttled timers, a hidden window or a reload can't make it drift.
 - **Alarm timer:** the alarm is one `setTimeout` scheduled for `endAt`. Chrome's ["intensive" throttling](https://developer.chrome.com/blog/timer-throttling-in-chrome-88) (one wake-up per minute for hidden pages) applies only to *chained* timers, so a single timeout isn't affected. The visual updates use `requestAnimationFrame`, which pauses while the window is hidden, and resume immediately when it's shown again.
-- **Sound needs a user gesture:** Chrome only lets audio play after a click or key press, or in [some other cases](https://developer.chrome.com/blog/autoplay) (installed PWAs are one of them; so is the command-line switch `--autoplay-policy=no-user-gesture-required`, which the launcher uses).
+- **Sound needs a user gesture:** Chrome only lets audio play after a click or key press, or in [some other cases](https://developer.chrome.com/blog/autoplay) (an installed app chimed without a click on the owner's Google Chrome, though whether installing is always enough is not settled; another is the command-line switch `--autoplay-policy=no-user-gesture-required`, which the launcher uses).
   - **What the app does:** any click or key press in the window unlocks audio. When time's up, the app always creates its audio context and tries to play, so the chime sounds whenever the browser allows it.
   - **When the browser blocks it:** for example the page opened in a normal browser window, or with `COUNTDOWN_PROFILE=none`, and never clicked. Then the chime is silent and only the red visual alarm appears. (An earlier version showed a "click for sound" hint in this case; it was removed once the launcher's own profile made the chime work without a click.)
 - **Wake Lock:** uses the [Screen Wake Lock API](https://www.w3.org/TR/screen-wake-lock/) while the timer runs. The lock is released by the browser when the window is hidden and taken again when it becomes visible.

@@ -127,9 +127,9 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
   - **#10** "How do I install this as an app on my computer?" Scope still being defined; it also holds the log.
 - **The owner's installed copy (Exchanges 111–112):** installed in **Google Chrome**, default profile, from a normal Chrome window at `http://localhost:8765/`. App ID `gicdkkjalcpcfgoekepcelcopokhgleo`; its `Exec=` has no `--user-data-dir` and no `--autoplay-policy`; both shortcuts became `Desktop Action`s. It needs `server.js` on port 8765, or the service worker's cache.
 - **Waiting on the owner:**
-  1. The chime test: with the server running, right-click the app icon → "5 minutes", don't touch the window. Does it chime? (Whether Chrome's autoplay rule exempts an installed desktop app is unverified: the README says "only on mobile", and in Exchange 112 I said the opposite from memory. This test settles it.)
+  1. Nothing on the chime any more: the installed Chrome app, started from Quick Launch with the window untouched, **did chime** (Exchanges 131–132). Why is not settled (an installed-app exemption, or Chrome's media-engagement record for `localhost:8765`); the README says so.
   2. Trying the install button in a real browser (only Playwright's Chromium has been used).
-  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route.
+  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). A `.desktop` sketch is in Exchange 130.
 - **This container can't reach developer.chrome.com or developer.mozilla.org**, so claims resting on those pages couldn't be re-checked here.
 - **Open offers (don't act unprompted):**
   - Reword the "Bump VERSION" comment in `sw.js`.

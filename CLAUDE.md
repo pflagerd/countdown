@@ -11,7 +11,7 @@ A countdown timer: a vanilla-JavaScript PWA with no build step and no runtime de
 - It runs in a chrome-less Chromium app window. The owner's desktop: Kubuntu, KDE Plasma 6 on Wayland, snap Chromium. The owner's installed web apps (e.g. YouTube) are in Google Chrome; see #10.
 
 ```
-countdown          bash launcher: file:// by default, --server for server.js; the timer's own Chromium profile
+countdown          bash launcher: file:// by default, --server for server.js; the timer's own Chromium profile; --install-desktop writes a menu entry
 server.js          static file server for app/ (Node built-ins only); --exit-when-idle
 app/countdown.html the page (there is NO index.html; server.js maps "/" to it)
 app/app.js         all app logic (classic <script defer>; boot() at the end is the entry point)
@@ -79,7 +79,7 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 - regress: 48 (file), 54 (server)
 - lockdown: 20
 - sound: 7
-- launcher: 26
+- launcher: 35 (36 where GLib's `gio` is installed, as in this container)
 - headed: app-window 7 per mode, launcher-chime 4
 
 ## Hard-won facts (don't rediscover these)
@@ -129,7 +129,7 @@ Last full run (2026-11-17, headed suites under Xvfb included): all 10 suite runs
 - **Waiting on the owner:**
   1. Nothing on the chime any more: the installed Chrome app, started from Quick Launch with the window untouched, **did chime** (Exchanges 131–132). Why is not settled (an installed-app exemption, or Chrome's media-engagement record for `localhost:8765`); the README says so.
   2. Trying the install button in a real browser (only Playwright's Chromium has been used).
-  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). A `.desktop` sketch is in Exchange 130.
+  3. Still to decide: which browser the timer lives in for the Plasma **Quick Launch** widget (snap Chromium, open source, or Google Chrome), and whether a Chromium install or our own `.desktop` running `./countdown` (#16) is the route. Quick Launch currently starts the installed Chrome app (Exchange 127). That window has the minimum-width and title-bar problems of #31; the `./countdown` window does not (the owner's observation, Exchange 129). `./countdown --install-desktop` (Exchange 133) writes that `.desktop` file; untested on Plasma, and it has no `StartupWMClass` yet.
 - **This container can't reach developer.chrome.com or developer.mozilla.org**, so claims resting on those pages couldn't be re-checked here.
 - **Open offers (don't act unprompted):**
   - Reword the "Bump VERSION" comment in `sw.js`.

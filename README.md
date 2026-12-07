@@ -82,6 +82,25 @@ Environment overrides for `./countdown`:
 | `COUNTDOWN_PORT` | `8765` | Port for `--server`. **Note:** the origin includes the port, so a different port is a different app with separate storage and a separate install. |
 | `COUNTDOWN_PROFILE` | see below | Folder for the timer's own Chromium profile, or `none` to use your normal Chromium profile (the chime then needs a click). |
 
+### Adding it to the application menu
+
+```bash
+./countdown --install-desktop
+```
+
+This writes `~/.local/share/applications/countdown-timer.desktop` (under `$XDG_DATA_HOME` if that is set) and exits without opening the timer. "Countdown Timer" then appears in the desktop's application menu, and the entry can be added to a panel or to Plasma's Quick Launch widget. It runs this launcher, so the window is the same one `./countdown` opens.
+
+- **What is remembered:** `--server`, a duration, and any `COUNTDOWN_*` variables set on that command line. For example, `COUNTDOWN_BROWSER=google-chrome ./countdown --install-desktop --server` makes an entry that always uses Google Chrome and the local server.
+- **Right-click actions:** "5 minutes" and "25 minutes", the same two as the manifest's shortcuts.
+- **Why it is generated, not shipped:** a `.desktop` file has to name the launcher by its full path. Please run the command again if you move this folder.
+- **To remove it:** delete that file.
+- **This is not the browser's "Install":** it does not register the timer as an installed web app; it only adds a menu entry for the launcher. The two can exist side by side.
+
+The file follows the [Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry-spec/latest/), including its [quoting rules for `Exec`](https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html).
+
+- **Checked here:** an entry generated from a folder whose name contains a space, `$`, `"`, a backtick and `%` was launched with GLib's `gio launch`, and the launcher started correctly.
+- **Not checked:** KDE Plasma itself (its menu, Quick Launch, whether the right-click actions show there), and which icon the running window gets in the task bar (the entry has no `StartupWMClass`, because the window's class hasn't been measured on Plasma).
+
 ### The timer's own Chromium profile
 
 `./countdown` runs the timer in a Chromium profile of its own, started with sound allowed without a click. That way the chime plays even if you start a timer with `./countdown 25m` and never touch the window. Chrome's [autoplay policy](https://developer.chrome.com/blog/autoplay) otherwise blocks sound until the first click.
@@ -180,7 +199,7 @@ Both switches are defined in Chromium's [`chrome/common/chrome_switches.h`](http
 
 Chromium then creates a launcher entry in `~/.local/share/applications/`, so "Countdown" shows up in the KDE application menu. It opens in a standalone window (`"display": "standalone"` in the manifest; see the [Web App Manifest `display` member](https://www.w3.org/TR/appmanifest/#display-member)).
 
-The manifest also declares two **shortcuts**, "5 minutes" and "25 minutes". I *believe* Chromium on Linux exposes them as right-click actions on the launcher entry, but I haven't verified that on KDE.
+The manifest also declares two **shortcuts**, "5 minutes" and "25 minutes". Google Chrome on Kubuntu wrote them into its launcher entry as `Desktop Action`s, which is what a desktop shows on right-click (seen in the owner's installed copy).
 
 Because the service worker is network-first with a cache fallback, the installed app starts **even when `server.js` isn't running**. I tested this: I killed the server and reloaded, and the page came back from the cache with HTTP 200. Updates are only picked up when the server is running.
 

@@ -138,6 +138,72 @@ const { chromium, ROOT, sleep, freePort, startServer, startTarget, launchOptions
       await p.evaluate(() => document.activeElement.blur());
     }
 
+    {
+      // --- dragging the big (minute) hand sets the time (#29)
+      // Screen position of a dial minute; r is a fraction of the clock's radius (the hand spans about 0.52-0.88).
+      const at = async (min, r = 0.7) => {
+        const f = await p.locator('#face').boundingBox(), a = (min * 6 * Math.PI) / 180;
+        return [f.x + f.width / 2 + Math.sin(a) * r * f.width / 2, f.y + f.height / 2 - Math.cos(a) * r * f.height / 2];
+      };
+      // Press at the first dial minute, pass through the others in small steps, release at the last.
+      const drag = async (mins, { r = 0.7, release = true } = {}) => {
+        await p.mouse.move(...await at(mins[0], r)); await sleep(350);   // the controls have appeared by now
+        await p.mouse.down();
+        for (let i = 1; i < mins.length; i++) {
+          const n = Math.ceil(Math.abs(mins[i] - mins[i - 1]));
+          for (let k = 1; k <= n; k++) await p.mouse.move(...await at(mins[i - 1] + (mins[i] - mins[i - 1]) * k / n, r));
+        }
+        if (release) { await p.mouse.up(); await sleep(100); }
+      };
+      const set = async (q) => { await p.goto(URL + q); await sleep(200); };
+
+      await set('?t=10m'); await drag([10, 15]); v = await view(p);
+      t.check('#29 drag the big hand from 10 to 15: 15:00, and the release is not a click', v.digits === '15:00' && v.status === 'ready', JSON.stringify(v));
+      await p.mouse.click(...await at(15)); await sleep(200); v = await view(p);
+      t.check('#29 a plain click on the hand still starts the timer', v.status.startsWith('ends'), v.status);
+      await p.keyboard.press('r');
+      await set('?t=10m'); await drag([10, 7.3]); v = await view(p);
+      t.check('#29 snaps to whole minutes', v.digits === '07:00', v.digits);
+      await set('?t=55m'); await drag([55, 65]); v = await view(p);
+      t.check('#29 clockwise past 12 adds an hour', v.digits === '1:05:00', v.digits);
+      await drag([5, -5]); v = await view(p);
+      t.check('#29 counter-clockwise past 12 takes it off again', v.digits === '55:00', v.digits);
+      await set('?t=5m'); await drag([5, -10]); v = await view(p);
+      t.check('#29 stops at 1 minute', v.digits === '01:00', v.digits);
+      await set('?t=5m'); await drag([5, -10, 8]); v = await view(p);
+      t.check('#29 ...and the hand is under the pointer again on the way back', v.digits === '08:00', v.digits);
+      await set('?t=99:58:00'); await drag([58, 65]); v = await view(p);
+      t.check('#29 stops at 99:59:00', v.digits === '99:59:00', v.digits);
+
+      await set('?t=10m&autostart=1'); await drag([10, 20]); v = await view(p);
+      t.check('#29 while running: keeps running from the new time', /^(20:00|19:5\d)$/.test(v.digits) && v.status.startsWith('ends'), JSON.stringify(v));
+      await p.keyboard.press('Space'); await drag([20, 12]); v = await view(p);
+      t.check('#29 while paused: stays paused at the new time', v.digits === '12:00' && v.status === 'paused', JSON.stringify(v));
+      // Started by a key press, not autostart: otherwise Chromium logs a warning about the chime.
+      await set('?t=1s'); await p.keyboard.press('Space'); await sleep(1400); await drag([0, 6]); v = await view(p);
+      t.check("#29 after time's up: sets a new time, ready to start", v.digits === '06:00' && v.status === 'ready', JSON.stringify(v));
+      for (const move of [true, false]) {
+        await set('?t=2s'); await p.keyboard.press('Space'); await drag([0], { release: false }); await sleep(2200);
+        if (move) await p.mouse.move(...await at(3));
+        await p.mouse.up(); await sleep(100); v = await view(p);
+        t.check(`#29 time running out while the hand is held (${move ? 'then moved' : 'not moved'}): letting go doesn't dismiss the alarm`, v.status === "time's up", JSON.stringify(v));
+      }
+
+      // The hover controls cover the lower part of the dial; the grab area reaches inwards past them.
+      for (const size of [420, 224]) {
+        await p.setViewportSize({ width: size, height: size });
+        for (const from of [20, 25, 30, 35, 40]) {
+          await set(`?t=${from}m`); await drag([from, from + 3], { r: 0.34 }); v = await view(p);
+          t.check(`#29 the hand can be grabbed at ${from} min with the controls showing (${size} px window)`, v.digits === `${from + 3}:00` && v.status === 'ready', JSON.stringify(v));
+        }
+      }
+      await p.setViewportSize({ width: 420, height: 420 });
+      await set('?t=15m'); await drag([15, 30], { release: false }); await sleep(300);
+      const hidden = () => p.evaluate(() => getComputedStyle(document.getElementById('controls')).opacity);
+      const during = await hidden(); await p.mouse.up(); await sleep(300);
+      t.check('#29 the controls are hidden during a drag and return after it', during === '0' && await hidden() === '1', during);
+    }
+
     // --- layout invariants across window sizes
     const bad = [];
     for (const [w, h] of [[440, 620], [440, 500], [640, 300], [900, 150], [1280, 720], [1920, 1080], [260, 260], [150, 900], [80, 80], [500, 500]]) {

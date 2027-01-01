@@ -44,7 +44,10 @@
         <!-- Hands start at the edge of the digital readout's "porthole" so they
              never cover the digits. All three run counter-clockwise to 12. -->
         <g class="hand hand-hour" id="hourHand"><line y1="-52.5" y2="-56.5"/></g>
-        <g class="hand hand-min" id="minHand"><line y1="-52" y2="-88"/><circle cy="-73" r="4"/></g>
+        <!-- The big hand can be dragged to set the time (#29). .grip is its invisible, wider
+             grab area; it reaches inwards past the hand so that it can still be grabbed
+             when the hover controls cover the hand itself (around 20-40 minutes). -->
+        <g class="hand hand-min" id="minHand"><line y1="-52" y2="-88"/><circle cy="-73" r="4"/><line class="grip" id="minGrip" y1="-28" y2="-94"/></g>
         <g class="hand hand-sec" id="secHand"><line y1="-51" y2="-95"/><circle cy="-51" r="1.6"/></g>
       </svg>
       <div class="readout">

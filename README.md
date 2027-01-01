@@ -45,7 +45,7 @@ A small, dependency-free countdown timer you can install as a PWA (Progressive W
 - **The clock never disappears.** The face is never laid out smaller than 200 px (`--face-min` in `styles.css`). As far as I know, browsers have no API to stop a window from being resized smaller. So when the window is smaller than that, `app.js` scales the **whole UI down uniformly** to fit (like zooming out). There are no scroll bars, and the clock stays fully visible at any window size, just smaller.
 - **Themes:** dark and light, following `prefers-color-scheme`.
 
-No build step, no npm packages, no frameworks. By default the only requirement is a Chromium-family browser. [Node.js](https://nodejs.org/) is needed only for the optional local server (`./countdown --server`, which runs `server.js` using only Node's built-in modules). On Kubuntu: `sudo apt install nodejs`; on Fedora: `sudo dnf install nodejs`.
+No build step, no npm packages, no frameworks. You need a Chromium-family browser and [Node.js](https://nodejs.org/): the launcher (`countdown`) and the optional local server (`server.js`) are Node scripts that use only Node's built-in modules. On Kubuntu: `sudo apt install nodejs`; on Fedora: `sudo dnf install nodejs`.
 
 ## Quick start
 
@@ -53,7 +53,7 @@ No build step, no npm packages, no frameworks. By default the only requirement i
 ./countdown
 ```
 
-That's all. The script opens the timer **straight from `app/countdown.html`** in an app-mode window, which has no tabs, address bar or toolbar. No server is involved.
+That's all. The script (a Node one) opens the timer **straight from `app/countdown.html`** in an app-mode window, which has no tabs, address bar or toolbar. No server is involved.
 
 ```bash
 ./countdown 25m
@@ -68,7 +68,7 @@ Accepted duration formats: `25m`, `1h30m`, `90s`, `1h2m3s`, `5:00` (m:ss), `1:30
 | | `./countdown` (default) | `./countdown --server` |
 |---|---|---|
 | Opens | `file://…/app/countdown.html` | `http://localhost:8765/`, served by `server.js` |
-| Needs | only Chromium | Chromium and Node.js |
+| Needs | Chromium and Node.js | Chromium and Node.js |
 | Installable as a Chrome app | No: Chrome only installs apps served over HTTPS or `localhost` ([install criteria](https://web.dev/articles/install-criteria)) | Yes (see below) |
 | Offline cache (service worker) | Not used; the files are already local, and browsers don't allow service workers on `file://` | Yes |
 | Chime when you never click the window | Plays (the launcher's own profile allows it) | Plays (same) |
@@ -86,6 +86,10 @@ Environment overrides for `./countdown`:
 | `COUNTDOWN_SIZE` | `420,420` | Initial window `WIDTH,HEIGHT` in pixels |
 | `COUNTDOWN_PORT` | `8765` | Port for `--server`. **Note:** the origin includes the port, so a different port is a different app with separate storage and a separate install. |
 | `COUNTDOWN_PROFILE` | see below | Folder for the timer's own Chromium profile, or `none` to use your normal Chromium profile (the chime then needs a click). |
+
+**If Node.js is missing**, the launcher can't start, so it can't explain either; the message comes from `env`: `/usr/bin/env: 'node': No such file or directory`. Please install Node.js as above.
+
+**Starting it from the desktop (Quick Launch, a menu entry):** `node` must be on the *desktop session's* `PATH`, which can differ from your terminal's. A Node.js that only `~/.bashrc` adds (as version managers such as nvm usually do) works in a terminal, but the desktop may not find it. The distribution's package (`/usr/bin/node`) is found by both. To see what Plasma's session uses: `systemctl --user show-environment | grep ^PATH` (`--user` asks your own login session's manager rather than the system's; `show-environment` prints the variables it gives to programs).
 
 ### Adding it to the application menu
 
@@ -233,7 +237,7 @@ The page also accepts URL parameters: `http://localhost:8765/?t=25m&autostart=1`
 ## Layout
 
 ```
-countdown          launcher (bash): opens app/countdown.html in an app-mode window; --server starts server.js and uses http://localhost
+countdown          launcher (Node.js built-in modules only): opens app/countdown.html in an app-mode window; --server starts server.js and uses http://localhost
 server.js          static file server for ./app (Node.js built-in modules only)
 app/
   countdown.html   markup: SVG face + HTML readout overlaid in its centre

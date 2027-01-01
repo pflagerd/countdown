@@ -60,7 +60,8 @@ try {
   t.check('--server: starts server.js with --exit-when-idle 3m (stops by itself once no window is open)', / --exit-when-idle 3m\b/.test(cmd), cmd || 'no server.js process');
   spawnSync('pkill', ['-f', 'server.js --port 8789']);
 
-  r = run([], { COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:/usr/bin:/bin` });
+  // nodeDir is on these PATHs because the launcher itself runs on Node ("#!/usr/bin/env node").
+  r = run([], { COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:${nodeDir}:/usr/bin:/bin` });
   const snapProfile = `--user-data-dir=${path.join(home, 'snap', 'chromium', 'common', 'countdown-profile')}`;
   t.check("snap Chromium: profile goes in the snap's own folder (~/snap/chromium/common)", r.code === 0 && has(r, snapProfile), r.browserArgs.find((a) => a.startsWith('--user-data-dir')) || r.out);
 
@@ -77,7 +78,7 @@ try {
   const oldSnapHome = path.join(tmp, 'old-snap-home');
   const oldSnapProfile = path.join(oldSnapHome, 'snap', 'chromium', 'common', 'countdown-timer-profile');
   fs.mkdirSync(oldSnapProfile, { recursive: true });
-  r = run([], { HOME: oldSnapHome, COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:/usr/bin:/bin` });
+  r = run([], { HOME: oldSnapHome, COUNTDOWN_BROWSER: '', PATH: `${path.join(tmp, 'snap', 'bin')}:${nodeDir}:/usr/bin:/bin` });
   t.check('old-name snap profile: moved to ~/snap/chromium/common/countdown-profile',
     r.code === 0 && has(r, `--user-data-dir=${path.join(oldSnapHome, 'snap', 'chromium', 'common', 'countdown-profile')}`) && !fs.existsSync(oldSnapProfile), r.out || r.browserArgs.join(' '));
 
@@ -144,8 +145,7 @@ try {
       spawnSync('gio', ['launch', entryFile], { env });
       for (let i = 0; i < 30 && !fs.existsSync(argsFile); i++) await new Promise((res2) => setTimeout(res2, 100));
       const got = fs.existsSync(argsFile) ? fs.readFileSync(argsFile, 'utf8').split('\n')[0] : '';
-      // Compared after decoding: the launcher percent-encodes more characters ($, ", `) than pathToFileURL does.
-      t.check('--install-desktop: launching that entry (gio launch) starts the timer from the odd folder', got.startsWith('--app=file://') && decodeURIComponent(got.slice('--app=file://'.length)) === path.join(odd, 'app', 'countdown.html'), got || 'the stand-in browser was not started');
+      t.check('--install-desktop: launching that entry (gio launch) starts the timer from the odd folder', got === `--app=${pathToFileURL(path.join(odd, 'app', 'countdown.html')).href}`, got || 'the stand-in browser was not started');
     }
   }
 
@@ -154,18 +154,31 @@ try {
   r = run(['5m', '10m']);
   t.check('two durations: exit 2 with a polite message naming both', r.code === 2 && /sorry, please give just one duration \(I got "5m" and "10m"\)/.test(r.out), r.out.split('\n')[0]);
   r = run(['--help']);
-  t.check('--help: usage text, ends at the environment section', r.code === 0 && /Usage:/.test(r.out) && /COUNTDOWN_PROFILE/.test(r.out) && !/set -euo/.test(r.out));
-  r = run(['--server'], { PATH: `${path.dirname(fake)}:/usr/bin:/bin`, COUNTDOWN_PORT: '8788' });
-  const nodeOnPath = spawnSync('sh', ['-c', 'command -v node'], { env: { PATH: '/usr/bin:/bin' } }).status === 0;
-  if (!nodeOnPath) t.check('--server without Node.js: exit 1 with a polite install hint', r.code === 1 && /sorry, --server needs Node\.js, which I couldn't find\. Please install it/.test(r.out), r.out.split('\n')[0]);
+  t.check('--help: usage text, ends at the environment section', r.code === 0 && /Usage:/.test(r.out) && /COUNTDOWN_PROFILE/.test(r.out) && !/require\(/.test(r.out));
+  r = run(['--server'], { COUNTDOWN_PORT: 'abc' });
+  t.check('--server with COUNTDOWN_PORT=abc: exit 2, polite message, no browser started', r.code === 2 && /sorry, COUNTDOWN_PORT must be a whole number from 1 to 65535 \(I got "abc"\)/.test(r.out) && r.browserArgs.length === 0, r.out.split('\n')[0]);
+  r = run([], { COUNTDOWN_BROWSER: path.join(tmp, 'no-such-browser') });
+  t.check('COUNTDOWN_BROWSER that does not exist: exit 1, polite message naming it', r.code === 1 && /sorry, I couldn't start the browser ".*no-such-browser"/.test(r.out), r.out.split('\n')[0]);
 
-  // No browser at all: a PATH with only the basic tools the launcher needs.
+  // The launcher lasts as long as the browser and passes on its exit status.
+  const slow = path.join(tmp, 'bin', 'slow-chrome');
+  fs.writeFileSync(slow, '#!/bin/sh\nsleep 1\nexit 7\n', { mode: 0o755 });
+  const startedAt = Date.now();
+  r = run([], { COUNTDOWN_BROWSER: slow });
+  t.check("waits for the browser to end and passes on its exit status", r.code === 7 && Date.now() - startedAt >= 1000, `exit ${r.code} after ${Date.now() - startedAt} ms`);
+
+  // Started through a symbolic link, it must still find its own folder.
+  const link = path.join(tmp, 'bin', 'countdown-link');
+  fs.symlinkSync(launcher, link);
+  try { fs.unlinkSync(argsFile); } catch { /* none */ }
+  spawnSync(link, [], { env: { HOME: home, PATH: `${nodeDir}:/usr/bin:/bin`, COUNTDOWN_BROWSER: fake } });
+  const linkArgs = fs.existsSync(argsFile) ? fs.readFileSync(argsFile, 'utf8').split('\n') : [];
+  t.check('started through a symbolic link: opens the page in the repo', linkArgs[0] === `--app=${fileURL}`, linkArgs[0]);
+
+  // No browser at all: a PATH with only node, which the launcher needs to run.
   const minbin = path.join(tmp, 'minbin');
   fs.mkdirSync(minbin);
-  for (const c of ['bash', 'dirname', 'readlink', 'sed', 'mkdir', 'basename']) {
-    const where = spawnSync('sh', ['-c', `command -v ${c}`], { encoding: 'utf8' }).stdout.trim();
-    fs.symlinkSync(where, path.join(minbin, c));
-  }
+  fs.symlinkSync(process.execPath, path.join(minbin, 'node'));
   r = run([], { COUNTDOWN_BROWSER: '', PATH: minbin });
   t.check('no browser found: exit 1, politely asks to set COUNTDOWN_BROWSER', r.code === 1 && /sorry, no Chromium-family browser found; please set COUNTDOWN_BROWSER/.test(r.out), r.out.split('\n')[0]);
 

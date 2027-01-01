@@ -11,7 +11,7 @@ A countdown timer: a vanilla-JavaScript PWA with no build step and no runtime de
 - It runs in a chrome-less Chromium app window. The owner's desktop: Kubuntu, KDE Plasma 6 on Wayland, snap Chromium. The owner's installed web apps (e.g. YouTube) are in Google Chrome; see #10.
 
 ```
-countdown          bash launcher: file:// by default, --server for server.js; the timer's own Chromium profile; --install-desktop writes a menu entry
+countdown          launcher (Node built-ins only, no .js ending): file:// by default, --server for server.js; the timer's own Chromium profile; --install-desktop writes a menu entry
 server.js          static file server for app/ (Node built-ins only); --exit-when-idle
 app/countdown.html the page (there is NO index.html; server.js maps "/" to it)
 app/app.js         all app logic (classic <script defer>; boot() at the end is the entry point)
@@ -23,7 +23,7 @@ tests/             Playwright suites (optional dev tool; see tests/README.md)
 
 ## Owner's standing rules (do not break)
 
-- **No Python anywhere in the repo.** The server is Node (`server.js`), and the tests are Node.
+- **No Python anywhere in the repo.** The launcher (`countdown`), the server (`server.js`) and the tests are Node.
 - **Be "ruthlessly polite" in every user-facing message.**
   - Errors start with `<program>: sorry, …` and say what to do, using "please".
   - Example: `countdown: sorry, no Chromium-family browser found; please set COUNTDOWN_BROWSER`.
@@ -84,7 +84,7 @@ Last full run (2027-01-01, headed suites under Xvfb included): all 10 suite runs
 - regress: 72 (file), 78 (server)
 - lockdown: 20
 - sound: 7
-- launcher: 38 where GLib's `gio` is installed, as on the owner's machine (one fewer without it)
+- launcher: 42 where GLib's `gio` is installed, as on the owner's machine (one fewer without it)
 - headed: app-window 7 per mode, launcher-chime 4
 
 ## Hard-won facts (don't rediscover these)
@@ -93,6 +93,9 @@ Last full run (2027-01-01, headed suites under Xvfb included): all 10 suite runs
   - So sound tests record an in-page timeline and read it only afterwards (`tests/sound.js`).
   - `launcher-chime.js` only listens via `connectOverCDP`.
 - **Playwright's injected keys never trigger Chromium's own shortcuts.** The lock-down's effect on the real browser was checked by hand by the owner (README).
+- **The launcher is a Node script** (it was bash until Exchange 177).
+  - Quick Launch and menu entries run it with the desktop session's `PATH`, which on the owner's machine finds `/usr/bin/node` (22.x), not the newer Node that `~/.bashrc.custom` adds for terminals. So keep `countdown` and `server.js` working on the older one.
+  - It stays running until the browser ends. Bash used `exec` to *become* the browser; Node has no stable equivalent.
 - **Chrome's autoplay rule:**
   - The chime plays without a click only because `./countdown` starts Chromium with its **own profile** (`--user-data-dir`) plus `--autoplay-policy=no-user-gesture-required`.
   - A separate profile means a separate process, so the switch applies even when Chromium is already open.
@@ -152,6 +155,5 @@ Last full run (2027-01-01, headed suites under Xvfb included): all 10 suite runs
 - **Open offers (don't act unprompted):**
   - Reword the "Bump VERSION" comment in `sw.js`.
   - The ~30 s alarm ring time (`ALARM_REPEATS`, `ALARM_INTERVAL_MS`).
-  - Make the `usage()` sed in `countdown` BSD/macOS-compatible.
   - #20's own task list duplicates its sub-issue panel; the owner may want it removed.
   - Add #10 to #20's status table once its scope is settled.

@@ -7,10 +7,10 @@ Status words: **works** (checked by the owner), **partly**, **untested**, **not 
 ## Desktop: run from a clone of this repo
 
 ### 1. `./countdown` (file mode, the default)
-- **What:** the bash launcher opens `app/countdown.html` from disk in a chrome-less Chromium app window (`--app=`), using the timer's own Chromium profile.
+- **What:** the launcher (a Node script) opens `app/countdown.html` from disk in a chrome-less Chromium app window (`--app=`), using the timer's own Chromium profile.
 - **Status:** **works** on Kubuntu (Plasma 6, Wayland, snap Chromium). It's the owner's Quick Launch entry (Exchange 164).
 - **Good:** no server needed; no 500 px minimum width; chimes without a click; KDE draws the title bar.
-- **Limits:** needs a clone, bash and a Chromium-family browser on `PATH`. No service worker or install button on `file://`.
+- **Limits:** needs a clone, and Node and a Chromium-family browser on `PATH`. No service worker or install button on `file://`.
 
 ### 2. `./countdown --server`
 - **What:** the same window, served by `server.js` on `localhost`, which stops by itself ~3 min after the last window closes.
@@ -28,7 +28,7 @@ Status words: **works** (checked by the owner), **partly**, **untested**, **not 
 - Related: #19 (decision: Fedora's Chromium package or Flatpak?).
 
 ### 5. Mac / Windows, run from a clone
-- **Status:** **not started.** The launcher only searches `PATH` and needs bash. It's probably only worth doing if someone will run from a clone there.
+- **Status:** **not started.** The launcher needs Node, looks for a browser only on `PATH`, and has never been tried there. It's probably only worth doing if someone will run from a clone there.
 - Related: #19.
 
 ## Desktop: installed as an app (PWA)

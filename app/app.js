@@ -29,7 +29,7 @@ const HALF_DAY_MS = 12 * HOUR_MS; // little hand: one turn per 12 hours
 const $ = (id) => document.getElementById(id);
 const el = {
   face: $('face'), arc: $('arc'), ticks: $('ticks'), labels: $('labels'), hourLabels: $('hourLabels'),
-  hourHand: $('hourHand'), minHand: $('minHand'), secHand: $('secHand'),
+  hourHand: $('hourHand'), minHand: $('minHand'), minGrip: $('minGrip'), secHand: $('secHand'),
   digits: $('digits'), bar: $('bar'), barFill: $('barFill'), status: $('status'),
   inH: $('inH'), inM: $('inM'), inS: $('inS'), presetSelect: $('presetSelect'),
   startBtn: $('startBtn'), resetBtn: $('resetBtn'), muteBtn: $('muteBtn'), fsBtn: $('fsBtn'),
@@ -313,6 +313,84 @@ function adjust(deltaMs) {
   }
 }
 
+/* -------------------------------------------------- dragging the big hand */
+
+/*
+ * Drag the big (minute) hand to change the time remaining (#29).
+ * - Snaps to whole minutes, like the ticks on the dial.
+ * - Passing 12 clockwise adds an hour, counter-clockwise takes one off.
+ * - Works in every state, like the arrow keys: a running timer keeps running
+ *   from the new time. After time's up it sets a new time and ends the alarm.
+ * - The shortest time is 1 minute, so a drag can't end a running timer by accident.
+ * - A press that doesn't move is still a click, so it starts / pauses as usual.
+ */
+const DRAG_START_PX = 4;           // less movement than this is a click
+const DRAG_MAX_MS = Math.floor(MAX_MS / MINUTE_MS) * MINUTE_MS;
+let drag = null;                   // the drag in progress, or null
+let dragJustEnded = false;         // the browser sends a click after a drag: ignore that one
+
+/** Pointer position relative to the clock's centre: clockwise angle from 12 in degrees, and distance as a fraction of the clock's radius. */
+function pointerOnFace(e) {
+  const box = el.face.getBoundingClientRect();
+  const x = e.clientX - (box.left + box.width / 2);
+  const y = e.clientY - (box.top + box.height / 2);
+  return { angle: (Math.atan2(x, -y) * 180) / Math.PI, dist: Math.hypot(x, y) / (box.width / 2) };
+}
+
+function setRemaining(ms) {
+  if (state.status === 'running' || state.status === 'paused') adjust(ms - remainingAt(Date.now()));
+  else setDuration(ms);
+}
+
+function dragStart(e) {
+  if (e.button !== 0 || drag) return;
+  drag = {
+    id: e.pointerId, x: e.clientX, y: e.clientY, moved: false,
+    angle: pointerOnFace(e).angle,
+    // The time the pointer stands for. It may leave the allowed range (the hand
+    // then waits at the limit), so the hand is back under the pointer on return.
+    ms: Math.max(remainingAt(Date.now()), 0),
+    wasDone: state.status === 'done',
+  };
+  // Keep getting this pointer's events when it leaves the hand or the window.
+  el.minGrip.setPointerCapture(e.pointerId);
+}
+
+function dragMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  // Time ran out while the hand was held: let the alarm have its say.
+  if (state.status === 'done' && !drag.wasDone) { dragEnd(e); return; }
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_START_PX) return;
+    drag.moved = true;
+    el.face.classList.add('dragging');
+  }
+  const p = pointerOnFace(e);
+  if (p.dist < 0.1) return;        // too close to the centre for a steady angle
+  // Shortest way round since the last event, so passing 12 carries into the hours.
+  const turn = ((p.angle - drag.angle + 540) % 360) - 180;
+  drag.angle = p.angle;
+  drag.ms += (turn / 360) * HOUR_MS;
+  // Never more than a turn outside the range, or it would have to be unwound again.
+  if (drag.ms < -HOUR_MS) drag.ms += HOUR_MS;
+  if (drag.ms > DRAG_MAX_MS + HOUR_MS) drag.ms -= HOUR_MS;
+
+  const target = clamp(Math.round(drag.ms / MINUTE_MS) * MINUTE_MS, MINUTE_MS, DRAG_MAX_MS);
+  if (target === drag.target) return;
+  drag.target = target;
+  drag.wasDone = false;            // setting a time leaves the "time's up" state
+  setRemaining(target);
+}
+
+function dragEnd(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  // Letting go isn't a click after a drag, nor if time ran out while the hand
+  // was held: that click would dismiss the alarm.
+  dragJustEnded = drag.moved || (state.status === 'done' && !drag.wasDone);
+  drag = null;
+  el.face.classList.remove('dragging');
+}
+
 /* ------------------------------------------------------------------ render */
 
 /**
@@ -591,6 +669,13 @@ function bindEvents() {
     addEventListener(type, unlockAudio, { capture: true });
   }
 
+  // Dragging the big hand (#29). A new press clears the leftover flag first,
+  // for a drag that wasn't followed by a click.
+  addEventListener('pointerdown', () => { dragJustEnded = false; }, { capture: true });
+  el.minGrip.addEventListener('pointerdown', dragStart);
+  el.minGrip.addEventListener('pointermove', dragMove);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.minGrip.addEventListener(type, dragEnd);
+
   // Mouse clicks shouldn't leave focus on a button (Space would re-trigger it).
   for (const btn of document.querySelectorAll('.controls button')) {
     btn.addEventListener('pointerup', () => btn.blur());
@@ -600,6 +685,7 @@ function bindEvents() {
   // controls overlay, which is only as big as the controls it holds (gaps
   // included), so a click meant for a control never toggles the timer.
   document.addEventListener('click', (e) => {
+    if (dragJustEnded) { dragJustEnded = false; return; }   // end of a drag, not a click
     if (e.button === 0 && !e.target.closest('#controls')) toggle();
   });
   el.startBtn.addEventListener('click', toggle);

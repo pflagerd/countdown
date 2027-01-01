@@ -115,6 +115,14 @@ body {
 .hand-hour line { stroke: var(--text); stroke-width: 4.5; }
 .hand-min line { stroke: var(--text); stroke-width: 2.4; }
 .hand-min circle { fill: var(--text); stroke: var(--face); stroke-width: 1.4; }
+/* Grab area for dragging the big hand (#29): invisible, but it takes the pointer.
+   touch-action: none, or a touch screen would treat the drag as a scroll. */
+.hand-min .grip { stroke: transparent; stroke-width: 13; pointer-events: stroke; cursor: grab; touch-action: none; }
+.hand-min:hover line:not(.grip), .face.dragging .hand-min line:not(.grip) { stroke: var(--accent); }
+.hand-min:hover circle, .face.dragging .hand-min circle { fill: var(--accent); }
+.face.dragging, .face.dragging .grip { cursor: grabbing; }
+/* The other hands are drawn on top of or beside the big one; let the pointer through. */
+.hand-hour, .hand-sec { pointer-events: none; }
 .hand-sec line { stroke: var(--sweep); stroke-width: 0.9; }
 .hand-sec circle { fill: var(--sweep); }
 
@@ -204,6 +212,9 @@ body {
   opacity: 1;
   transition-delay: 0s;                 /* show immediately */
 }
+
+/* While the big hand is dragged, the controls get out of its way at once. */
+.face.dragging .controls { --pe: none; opacity: 0; transition-delay: 0s; }
 
 .row { display: flex; gap: 0.45em; justify-content: center; align-items: center; }
 

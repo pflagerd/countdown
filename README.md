@@ -8,6 +8,11 @@ A small, dependency-free countdown timer you can install as a PWA (Progressive W
   - **sweep hand** (thin, coral): seconds remaining within the minute, one turn per minute.
 
   The hands start at the edge of the central readout instead of at a pivot in the middle, so they never cover the digits.
+- **Drag the big hand to change the time.** It snaps to whole minutes. Passing 12 clockwise adds an hour; counter-clockwise takes one off.
+  - **When:** in every state. A running timer keeps running from the new time, and a paused one stays paused. After time's up, dragging sets a new time and ends the alarm.
+  - **Limits:** 1 minute to 99 h 59 min. For seconds, use the `hh : mm : ss` fields.
+  - **Under the controls:** around 20–40 minutes the hover controls cover most of the hand. Grab it just inside its inner end instead (the pointer becomes a hand there). The controls disappear while you drag.
+  - A click on the hand that doesn't move still starts or pauses the timer.
 - **Digital readout** in the centre of the face (`MM:SS`, or `H:MM:SS` for durations of an hour or more).
 - **Thin progress bar** just below the readout. It is drawn translucent on purpose so it stays in the background.
 - **Status line** showing the wall-clock end time (`ENDS AT 9:02 PM`), or `PAUSED` / `TIME'S UP`.
@@ -215,6 +220,7 @@ Because the service worker is network-first with a cache fallback, the installed
 | Reset | ⟲ | `R` / `Esc` |
 | ±1 minute (works while running too) | | `↑` `↓` or `+` `-` |
 | ±10 minutes | | `Shift`+`↑` / `Shift`+`↓` |
+| Change the minutes and hours (works while running too) | drag the big hand | see the two rows above |
 | Show the controls | hover over the clock | `Tab` |
 | Set an exact time | type into the `hh : mm : ss` fields, then `Enter` to start | |
 | Presets | **Preset…** dropdown: 1m 5m 10m 15m 25m 45m 1h | |
